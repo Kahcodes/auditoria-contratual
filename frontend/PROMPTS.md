@@ -111,3 +111,49 @@ Utilizei IA generativa como tutora e aceleradora técnica durante o desenvolvime
    - *Ajustes com IA:* Leitor SSE compartilhado, controles independentes de cancelamento, descarte de respostas interrompidas e limites de espera no navegador.
    - *Validação:* Sete testes do leitor no frontend, 40 testes unitários e cinco de integração no backend. No Chromium local em modo mock, os cinco trechos apareceram entre 1,06 s e 5,07 s. Foram exercitados cancelamento, troca de alerta, transmissão incompleta e falha HTTP 503.
    - *Ajustes manuais do desenvolvedor:* Nenhum informado nesta etapa.
+
+16. **Identidade visual e responsividade do cockpit**
+   - *Prompt resumido:* Refinar a interface com base nas três referências enviadas, com leitura financeira clara e navegação responsiva.
+   - *Ajustes com IA:* Identidade Audita, tipografia Manrope local, temas claro e escuro, comparação entre previsto e faturado, destaque da vigência na execução e fila recolhível em telas menores. Capturas atualizadas no README.
+   - *Validação:* Sete testes de streaming. No Chromium local com IA simulada, verificação de largura em 340, 390, 820, 1100 e 1440 px, troca de tema, filtro da fila, seleção de movimento, bloqueio da rejeição sem justificativa e consulta com os perfis centro, leitor e norte. Nenhuma decisão gravada.
+   - *Ajustes manuais do desenvolvedor:* Nenhum informado nesta etapa.
+
+17. **Documentação final da Trilha B**
+   - *Prompt resumido:* Continuar a preparação da entrega após o refinamento visual e antes da auditoria final.
+   - *Ajustes com IA:* Centralização da instalação, correção da descrição do isolamento regional e síntese das decisões com o exemplo da MIRO-5001.
+   - *Ajustes manuais do desenvolvedor:* Nenhum informado nesta etapa.
+
+18. **Validação do backend e consulta de vigência**
+   - *Prompt resumido:* Retomar as correções da Trilha B após o acesso ao cockpit. A captura mostrou a pergunta “qual a data do contrato?” sem resposta específica na simulação.
+   - *Ajustes com IA:* Tratamento de falha na inicialização, conversão explícita do SLA e ordenação numérica no teste de concorrência. Inclusão do início da vigência no contexto e distinção entre início, fim original e prorrogação na simulação.
+   - *Validação:* Lint, 41 testes unitários, 5 de integração e build do backend aprovados. Pergunta verificada na porta 3000 com o contrato CT-2026-002 e resposta em cinco trechos.
+   - *Ajustes manuais do desenvolvedor:* Nenhum informado nesta etapa.
+
+19. **Regras por categoria e conciliação de faturas**
+   - *Prompt resumido:* Continuar as etapas da auditoria da Trilha B, preservando o motor financeiro.
+   - *Ajustes com IA:* Meta padrão centralizada em 98%, propagada para tela e textos. Separação da diferença SAP da diferença entre faturado e previsto, com alerta e minuta próprios.
+   - *Validação:* Meta específica em teste, divergências positivas e negativas e arredondamento de centavos.
+   - *Ajustes manuais do desenvolvedor:* Nenhum informado.
+
+20. **Eventos jurídicos e uso da IA**
+   - *Prompt resumido:* Demonstrar os cenários jurídicos da origem e melhorar a governança sem implementar a extração automática da Trilha A.
+   - *Ajustes com IA:* Carga opcional de eventos previamente estruturados, indicação de revisão por palavras-chave, registro de metadados das transmissões e limites de requisições.
+   - *Validação:* Carga repetida em PostgreSQL isolado, revisão dos quatro movimentos, teste da minuta SAP e do limite por usuário.
+   - *Ajustes manuais do desenvolvedor:* Nenhum informado.
+
+21. **Limpeza e revisão de entrega**
+   - *Prompt resumido:* Finalizar as correções, conferir a instalação e manter a aplicação acessível pelo Codespaces.
+   - *Ajustes com IA:* Rota de saúde, remoção de recursos padrão e dependência de telemetria sem uso, ajuste das origens de desenvolvimento, atualização do guia e das capturas.
+   - *Validação:* 48 testes unitários e cinco de integração no backend, sete no frontend, lint e build dos dois projetos. Navegação no Chromium com três perfis e cinco larguras. IA simulada, sem chamada ao provedor real.
+   - *Ajustes manuais do desenvolvedor:* Nenhum informado.
+
+22. **Primeiro acesso do avaliador**
+   - *Prompt resumido:* Explicar como a banca entra na aplicação e por que existem contas separadas.
+   - *Ajustes com IA:* Roteiro no README para comparar permissões na mesma regional e comparar regionais com o mesmo papel, usando senhas geradas localmente.
+   - *Ajustes manuais do desenvolvedor:* Nenhum informado.
+
+23. **Instalação e verificação de entrega**
+   - *Prompt resumido:* Simplificar a execução para a banca e validar o primeiro acesso, a integração com Gemini e a preparação dos arquivos para entrega.
+   - *Ajustes com IA:* Scripts na raiz para instalação e inicialização conjunta, instruções de acesso no README e configuração de portas alternativas para testes isolados.
+   - *Validação:* Instalação limpa e repetição com preservação do arquivo local. Autenticação e consulta de contratos para os três usuários pelo proxy do Next.js. Uma chamada real autorizada à função de streaming do Gemini com pergunta e dados fictícios retornou o saldo e o identificador esperados. O servidor de demonstração permaneceu em modo simulado.
+   - *Ajustes manuais do desenvolvedor:* Nenhum informado nesta etapa.

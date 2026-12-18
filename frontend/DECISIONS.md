@@ -1,41 +1,33 @@
-# Decisões Arquiteturais — Cockpit de Auditoria Contratual (Trilha B)
+# Audita — Decisões técnicas da Trilha B
 
-## 1. Separação entre Cálculo Determinístico e IA Generativa
-O domínio em `backend/src/domain/` calcula valores, SLA e vigência sem depender de IA.
-- **Motivo:** Modelos de linguagem podem alucinar valores numéricos. O assistente não altera a auditoria.
+## Onde ficam as regras e permissões
 
-O motor usa Prisma.Decimal com precisão local de 48 dígitos significativos para acomodar produtos de dois NUMERIC(18,6). A diferença de preço é multiplicada pela quantidade antes do arredondamento para centavos por movimento. Adotamos ROUND_HALF_UP, com empates afastados de zero, pois o enunciado não especifica a política. A API transmite decimais como texto para preservar a precisão no navegador.
+O NestJS atua como BFF. O Next.js encaminha `/api/*` ao servidor e apresenta os resultados. O JWT identifica o usuário. A cada requisição protegida, a API consulta papel e regional no PostgreSQL. Assim, a mudança de permissão vale na próxima consulta. O RegionalRbacGuard exige autorização explícita e verifica a regional do contrato. A fila também é filtrada na origem.
 
-## 2. Tratamento das Inconsistências das Tabelas de Origem
-As 5 tabelas de origem (`tb_contratos_mestre`, `tb_itens_lpu_origem`, `tb_medicoes_campo`, `tb_faturas_sap`, `tb_anexos_ged`) são preservadas intactas. Os tratamentos ocorrem na camada de domínio:
-- **Datas em `DD/MM/YYYY`:** convertidas para `Date` UTC via `parseBrDate()` antes de qualquer comparação temporal.
-- **`dt_fim_vigencia` nula na LPU:** tratada como `Infinity` e ordenada pela `dt_inicio_vigencia` mais recente, garantindo a resolução correta do preço vigente na data de execução do serviço (`dt_execucao_servico`).
-- **`ESTORNO` positivo no SAP:** quando `tp_movimento === 'ESTORNO'`, o sinal é invertido (`-1`) no cálculo do total líquido faturado.
-- **`id_boletim_ref` nulo em faturas:** gera alerta automático `FATURA_SEM_BOLETIM_CAMPO`.
-- **SLA < 98%:** sinalizado automaticamente como `SLA_ABAIXO_META`.
+LEITOR e AUDITOR consultam contratos e fazem perguntas. Apenas AUDITOR gera minutas e registra decisões. O servidor recalcula os alertas na consulta. Ao decidir, grava alerta e decisão na mesma transação. A chave única por movimento e código evita decisões duplicadas. O ID interno distingue movimentos com o mesmo MIRO. Não há reabertura nesta versão.
 
-Por contrato e boletim, somamos faturas por emissão e ID. Admitimos parcelas até a quantidade medida. Cada cobrança recebe apenas seu excesso novo, pelo preço cobrado. Nas unidades cobertas, usamos a diferença assinada entre preço cobrado e vigente. Arredondamos a soma no fim do movimento. Estornos afetam o saldo financeiro, mas não recompõem quantidades sem vínculo comprovado.
+## Qual preço aplicar
 
-Com boletim e sem LPU vigente, a fatura recebe um alerta e a diferença total fica pendente. O excesso quantitativo continua visível. Usamos o ID interno do movimento para separar decisões de um mesmo MIRO.
+A data de execução do serviço determina o preço. A emissão da fatura pode ocorrer depois de um reajuste. Na MIRO-5001, por exemplo, as dez unidades executadas em fevereiro custavam R$ 100,00 cada. A cobrança de R$ 120,00 por unidade em abril gera uma diferença de R$ 200,00.
 
-A vigência usa a data de execução. O prazo inclui a maior prorrogação. A suspensão inclui os extremos e pode ficar aberta. O início do encerramento (ou fim, se apenas ele existir) é o primeiro dia impedido. Uma emissão posterior pode ser residual quando a execução foi válida antes do corte. Eventos incompletos exigem revisão. Aplicamos apenas eventos estruturados.
+Datas de origem são interpretadas em UTC. Entre preços elegíveis, prevalece o início mais recente. O fim ausente deixa o intervalo aberto. A linha do tempo destaca o ID escolhido pelo motor. Eventos sem início aparecem no fim, pois a data de upload não comprova vigência.
 
-A linha do tempo identifica a versão pelo ID da LPU que o motor selecionou na execução. A vigência jurídica é avaliada separadamente. Um preço de referência pode existir durante uma suspensão. Eventos sem data inicial aparecem no fim, sem inferir início pelo upload.
+A validade jurídica é avaliada separadamente do preço. Consideramos a maior prorrogação, suspensões inclusivas e o início do encerramento como primeiro dia impedido. Na ausência desse início, usamos a data final do encerramento. Uma execução válida antes do corte pode justificar uma cobrança residual. Apenas eventos estruturados entram no cálculo.
 
-O cockpit exibe os produtos calculados pelo backend antes do arredondamento final. A busca textual sugere documentos do próprio contrato por código de item ou tema do alerta. A confirmação da pertinência cabe ao auditor.
+## Como calcular e explicar divergências
 
-## 3. Isolamento Multi-Tenant e RBAC no Backend
-O JWT identifica o usuário. A API consulta o papel e a regional no PostgreSQL em cada requisição protegida. O RegionalRbacGuard exige permissão explícita na rota e verifica a regional do contrato. A listagem filtra os contratos pela regional autenticada. LEITOR e AUDITOR consultam dados e o assistente. Somente AUDITOR registra decisões. Novos usuários recebem LEITOR por padrão.
+A regra da categoria fornece a meta de SLA ao motor, ao cockpit e à minuta. As duas categorias usam o padrão de 98%. Uma nova meta pode ser cadastrada em `categoria.ts` sem modificar o cálculo de saldo.
 
-## 4. Streaming (SSE) e Proxy Reverso no Next.js
-- O endpoint `GET /contracts/:id/ask` utiliza `@Sse` (Server-Sent Events) do NestJS para transmitir respostas do Gemini ou simular cinco segundos de latência no modo local sem bloquear o carregamento imediato da memória de cálculo financeira.
-- No Next.js App Router, `rewrites` em `next.config.ts` direcionam `/api/*` para o backend NestJS (`127.0.0.1:3001`), evitando erros de CORS em ambientes de desenvolvimento e atuando como camada BFF.
+Confrontamos o lançamento SAP com quantidade vezes preço cobrado, arredondado a centavos. Uma divergência gera alerta separado para evitar dupla contagem com a diferença contratual. O saldo preserva o lançamento original.
 
-Cada painel usa sua própria instância de useStreaming e AbortController. A leitura incremental preserva caracteres UTF-8 divididos entre pacotes. Somente a confirmação final permite editar a minuta. As consultas financeiras têm ciclo de carregamento independente.
+O domínio usa aritmética decimal com 48 dígitos significativos e transmite valores como texto. Como o enunciado não define arredondamento, adotamos ROUND_HALF_UP ao final de cada movimento, com empates afastados de zero.
 
-## 5. Limitações Conhecidas e Próximos Passos
-- As consultas de contratos, eventos, preços, medições, movimentos e documentos usam Prisma com filtro regional. Os dados simulados alimentam apenas a carga inicial. Recalculamos os alertas na consulta. Na primeira decisão, o Prisma grava alerta e decisão juntos. A chave única de movimento e código impede duplicidade. Não há reabertura ou versionamento de decisões nesta versão.
-- O provedor Gemini é opcional. Só o backend lê a chave. Limitamos o contexto ao contrato autorizado e ao movimento selecionado, com até cinco trechos do GED. Respostas são consultivas. Falhas não alteram cálculos nem acionam simulação silenciosa.
-## Minuta e revisão
+Por contrato e boletim, acumulamos parcelas em ordem de emissão e ID. Nas unidades cobertas pela medição, aplicamos a diferença entre preço cobrado e vigente. Cada parcela responde apenas pelo novo excesso de quantidade, ao preço cobrado. Sem preço vigente, a diferença total fica pendente e o excesso continua visível. Estornos positivos reduzem o faturamento líquido. Sem vínculo comprovado, não recompõem quantidades.
 
-Somente o auditor gera minutas para alertas não rejeitados. Valores e referências vêm do servidor. O Gemini recebe o tema e redige o pedido de esclarecimentos. A conferência para download é local e independente da decisão persistida. A aplicação não envia notificações.
+## Onde entra a IA
+
+O cálculo independe do Gemini. A busca textual sugere evidências do contrato por item ou tema. O auditor confere a cláusula original. Para perguntas, o servidor limita o contexto ao contrato autorizado, ao movimento e a trechos de até cinco documentos. Na minuta, o servidor monta os valores e referências. O modelo redige o pedido de esclarecimentos.
+
+O assistente e a minuta usam transmissões SSE independentes, cada uma com cancelamento próprio. O modo local simula cinco segundos de espera. A memória de cálculo permanece disponível. Falhas do provedor são exibidas sem troca automática para simulação.
+
+O auditor só pode editar uma minuta completa. Cada edição exige nova confirmação antes do download. Essa revisão fica no navegador e não registra uma decisão. Não há envio automático de notificações.

@@ -1,17 +1,11 @@
-# Cockpit de Auditoria Contratual — Trilha B (Full Stack Pleno)
+# Audita — Interface de auditoria
 
-Plataforma web para auditoria de contratos corporativos que combina **cálculos financeiros determinísticos em TypeScript** com **análise jurídica e assistente de IA em Streaming (SSE)**.
+O cockpit usa Next.js App Router, TypeScript e Tailwind CSS. Siga o [guia de execução](../README.md#execução-local) para preparar o banco, a API e os usuários antes de iniciar a interface.
 
-## Stack
-- **Backend (BFF):** NestJS + TypeScript (`backend/`)
-- **Frontend:** Next.js (App Router) + TypeScript + Tailwind CSS (`frontend/`)
-- **Segurança:** RBAC / Multi-tenancy por Regional via `RegionalRbacGuard` (`x-regional`)
-- **IA:** Endpoint `/contracts/:id/ask` com Server-Sent Events (SSE)
+O navegador chama `/api/*`. A configuração em [next.config.ts](next.config.ts) encaminha as requisições ao NestJS na porta 3001. A API identifica o usuário pelo JWT e consulta sua regional e seu papel no banco.
 
-## Como executar
+- [Tela principal](src/app/page.tsx) reúne a fila, a seleção do contrato e os painéis.
+- [Resumo](src/app/resumo.tsx) e [linha do tempo](src/app/linha-do-tempo.tsx) apresentam os resultados da API.
+- [Controle de streaming](src/app/use-streaming.ts) permite cancelar o assistente e a minuta separadamente.
 
-### 1. Backend (porta 3001)
-```bash
-cd backend
-npm install
-npm run start:dev
+[Decisões técnicas](DECISIONS.md) · [Registro de prompts](PROMPTS.md)

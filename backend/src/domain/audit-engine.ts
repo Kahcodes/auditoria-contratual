@@ -1,3 +1,4 @@
+import { padrao } from './categoria.js';
 import { Prisma } from '@prisma/client';
 import type { ItemLpuOrigem, FaturaSapOrigem } from './source-tables.types.js';
 
@@ -15,6 +16,7 @@ type Fatura = Pick<
   FaturaSapOrigem,
   'tp_movimento' | 'nr_doc_miro' | 'id_boletim_ref'
 > & {
+  vl_total_movimento: Valor;
   vl_unitario_cobrado: Valor;
   qtd_faturada: Valor;
 };
@@ -84,7 +86,7 @@ export function calcularTotalLiquidoSap(faturas: Lancamento[]) {
 }
 
 // Uma instância por contrato, na ordem de emissão e ID do movimento.
-export function criarAuditoriaDeContrato() {
+export function criarAuditoriaDeContrato(regras = padrao) {
   const acumulados = new Map<string, Valor>();
   return (
     fatura: Fatura,
@@ -93,7 +95,7 @@ export function criarAuditoriaDeContrato() {
   ) => {
     const boletim = fatura.id_boletim_ref;
     const anterior = boletim ? acumulados.get(boletim) : undefined;
-    const item = auditarFatura(fatura, medicao, preco, anterior);
+    const item = auditarFatura(fatura, medicao, preco, anterior, regras);
     if (boletim && item.qtd_acumulada !== null)
       acumulados.set(boletim, item.qtd_acumulada);
     return item;
@@ -108,6 +110,7 @@ export function auditarFatura(
   medicao: Medicao | undefined,
   lpuVigente: PrecoAplicavel,
   anterior: Valor = new Decimal(0),
+  { metaSla } = padrao,
 ) {
   const alertas: string[] = [];
 
@@ -116,8 +119,10 @@ export function auditarFatura(
     alertas.push('FATURA_SEM_BOLETIM_CAMPO');
   }
 
-  if (ehFatura && medicao && medicao.pct_sla_atingido.lt(98)) {
-    alertas.push(`SLA_ABAIXO_META (${medicao.pct_sla_atingido}% < 98%)`);
+  if (ehFatura && medicao && medicao.pct_sla_atingido.lt(metaSla)) {
+    alertas.push(
+      `SLA_ABAIXO_META (${medicao.pct_sla_atingido.toString()}% < ${metaSla}%)`,
+    );
   }
 
   const vlUnitarioEsperado = ehFatura
@@ -159,6 +164,13 @@ export function auditarFatura(
 
   // O preço divergente incide apenas nas unidades cobertas pela medição.
   const cobrado = new Decimal(fatura.vl_unitario_cobrado);
+  const calculado = ehFatura ? cobrado.times(fatura.qtd_faturada) : null;
+  // O SAP registra centavos. Compare após arredondar o produto uma única vez.
+  const diferencaSap = calculado
+    ? new Decimal(fatura.vl_total_movimento).minus(calculado.toDecimalPlaces(2))
+    : null;
+  if (diferencaSap && !diferencaSap.isZero())
+    alertas.push('DIVERGENCIA_TOTAL_MOVIMENTO');
   const coberta = new Decimal(fatura.qtd_faturada).minus(excesso ?? 0);
   const valorExcesso = cobrado.times(excesso ?? 0);
   const diferencaPreco =
@@ -184,7 +196,9 @@ export function auditarFatura(
       medida !== null && vlUnitarioEsperado !== null
         ? coberta.times(vlUnitarioEsperado)
         : null,
-    total_calculado: ehFatura ? cobrado.times(fatura.qtd_faturada) : null,
+    total_calculado: calculado,
+    diferenca_sap: diferencaSap,
+    meta_sla: String(metaSla),
     qtd_medida: medida,
     qtd_acumulada: acumulada,
     qtd_excedente: excesso,

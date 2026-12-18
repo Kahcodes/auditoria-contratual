@@ -1,3 +1,4 @@
+import { ThrottlerGuard } from '@nestjs/throttler';
 import { AssistantService } from '../ai/assistant.service.js';
 import { Test } from '@nestjs/testing';
 import { ContractsController } from './contracts.controller.js';
@@ -22,6 +23,8 @@ it('encaminha o identificador de cada movimento e alerta ao serviço', async () 
       },
     ],
   })
+    .overrideGuard(ThrottlerGuard)
+    .useValue({ canActivate: () => true })
     .overrideGuard(RegionalRbacGuard)
     .useValue({ canActivate: () => true })
     .compile();

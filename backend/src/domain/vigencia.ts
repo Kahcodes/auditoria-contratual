@@ -3,13 +3,24 @@ type Evento = {
   inicio: Date | null;
   fim: Date | null;
 };
-type ContratoTemporal = { inicio: Date; fim_original: Date; eventos: Evento[] };
+type ContratoTemporal = {
+  observacao?: string;
+  inicio: Date;
+  fim_original: Date;
+  eventos: Evento[];
+};
 
 // Datas de competência e dos eventos são DATE no banco, representadas em UTC.
 export function resolverVigencia(contrato: ContratoTemporal) {
   let fim = contrato.fim_original;
   let corte: Date | null = null;
-  let incompleto = false;
+  // Texto livre pede conferência. Só eventos estruturados estabelecem datas.
+  const texto = contrato.observacao ?? '';
+  let incompleto =
+    (/suspens[aã]o/i.test(texto) &&
+      !contrato.eventos.some((e) => e.tipo === 'SUSPENSAO')) ||
+    (/encerramento|rescis[aã]o/i.test(texto) &&
+      !contrato.eventos.some((e) => e.tipo === 'ENCERRAMENTO'));
   const suspensoes: { inicio: Date; fim: Date | null }[] = [];
   for (const evento of contrato.eventos) {
     switch (evento.tipo) {

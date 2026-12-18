@@ -8,6 +8,7 @@ import type { ContractsService } from '../contracts/contracts.service.js';
 
 type Audit = Awaited<ReturnType<ContractsService['auditar']>>;
 const temas: Record<string, string> = {
+  DIVERGENCIA_TOTAL_MOVIMENTO: 'divergência no total do lançamento SAP',
   DIVERGENCIA_PRECO_LPU: 'divergência de preço unitário',
   QUANTIDADE_ACIMA_MEDICAO: 'quantidade faturada acima da medição',
   SLA_ABAIXO_META: 'nível de serviço abaixo da meta',
@@ -61,6 +62,16 @@ export function prepararMinuta(a: Audit, movimento: string, codigo: string) {
         f.id_boletim_ref +
         '.',
     );
+  if (codigo === 'DIVERGENCIA_TOTAL_MOVIMENTO')
+    fatos.push(
+      'O SAP registra R$ ' +
+        numero(f.valor_liquido_sap) +
+        '. O produto da quantidade pelo preço cobrado é R$ ' +
+        numero(f.total_calculado) +
+        '. A diferença após arredondamento é R$ ' +
+        numero(f.diferenca_sap) +
+        '.',
+    );
   if (codigo === 'DIVERGENCIA_PRECO_LPU') {
     fatos.push(
       'O preço unitário faturado foi de R$ ' +
@@ -88,7 +99,9 @@ export function prepararMinuta(a: Audit, movimento: string, codigo: string) {
     fatos.push(
       'O nível de serviço registrado foi de ' +
         numero(f.sla) +
-        '%, abaixo da meta de referência de 98%.',
+        '%, abaixo da meta de referência de ' +
+        numero(f.meta_sla) +
+        '%.',
     );
   const documento = a.anexos_juridicos.find((d) =>
     relacionado(d.conteudo_extraido_txt, f.cd_item_servico, codigo),
@@ -107,6 +120,7 @@ export function prepararMinuta(a: Audit, movimento: string, codigo: string) {
     );
   return {
     tema,
+    documento: documento?.id_anexo,
     inicio: fatos.join('\n\n') + '\n\n',
     fim: '\n\nAtenciosamente,\nEquipe de Auditoria Contratual',
   };

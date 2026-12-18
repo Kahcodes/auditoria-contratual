@@ -13,6 +13,7 @@ import {
   type Evento,
   type Movimento,
 } from '@prisma/client';
+import { regrasCategoria } from '../domain/categoria.js';
 import { resolverVigencia } from '../domain/vigencia.js';
 import { PrismaService } from '../prisma.service.js';
 import {
@@ -215,7 +216,9 @@ export class ContractsService {
       dt_fim_vigencia: p.dt_fim_vigencia ? dataBr(p.dt_fim_vigencia) : null,
     }));
     const verificarVigencia = resolverVigencia(c);
-    const auditarFatura = criarAuditoriaDeContrato();
+    const auditarFatura = criarAuditoriaDeContrato(
+      regrasCategoria(c.cd_categoria),
+    );
     const itens = c.movimentos.map(({ medicao: m, ...f }) => {
       const medicao = m
         ? { ...m, dt_execucao_servico: dataBr(m.dt_execucao_servico) }
@@ -276,6 +279,7 @@ export class ContractsService {
         qtd_acumulada: item.qtd_acumulada?.toFixed() ?? null,
         qtd_excedente: item.qtd_excedente?.toFixed() ?? null,
         valor_excedente: item.valor_excedente.toFixed(2),
+        diferenca_sap: item.diferenca_sap?.toFixed(2) ?? null,
         diferenca_total: item.diferenca_total?.toFixed(2) ?? null,
         dt_execucao_servico: medicao?.dt_execucao_servico ?? null,
       };

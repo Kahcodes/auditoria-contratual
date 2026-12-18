@@ -45,6 +45,7 @@ it.each([
         tp_movimento: 'FATURA',
         id_boletim_ref: 'B',
         vl_unitario_cobrado: decimal(cobrado),
+        vl_total_movimento: decimal(cobrado).times(qtd).toDecimalPlaces(2),
         qtd_faturada: decimal(qtd),
       },
       { pct_sla_atingido: decimal('98'), qtd_medida: decimal(qtd) },
@@ -62,6 +63,7 @@ function fatura(qtd: string, valor = '100', boletim = 'B') {
     tp_movimento: 'FATURA' as const,
     id_boletim_ref: boletim,
     qtd_faturada: decimal(qtd),
+    vl_total_movimento: decimal(valor).times(qtd).toDecimalPlaces(2),
     vl_unitario_cobrado: decimal(valor),
   };
 }
@@ -138,4 +140,39 @@ it('não aplica regras de fatura a estornos com ou sem medição', () => {
     auditarFatura({ ...movimento, id_boletim_ref: null }, undefined, null)
       .alertas,
   ).toEqual([]);
+});
+
+it('aplica a meta da categoria sem alterar o padrão dos demais contratos', () => {
+  const especial = criarAuditoriaDeContrato({ metaSla: 99.5 });
+  const comum = criarAuditoriaDeContrato();
+  expect(especial(fatura('1'), medicao, preco).alertas).toEqual([
+    'SLA_ABAIXO_META (99% < 99.5%)',
+  ]);
+  expect(comum(fatura('1'), medicao, preco).alertas).toEqual([]);
+});
+
+it.each([
+  ['1500', '250.00'],
+  ['1200', '-50.00'],
+])('separa lançamento SAP de %s da diferença contratual', (total, delta) => {
+  const item = auditarFatura(
+    { ...fatura('5', '250'), vl_total_movimento: decimal(total) },
+    medicao,
+    { ...preco, vl_unitario: decimal('250') },
+  );
+  expect(item.diferenca_sap?.toFixed(2)).toBe(delta);
+  expect(item.diferenca_total?.isZero()).toBe(true);
+  expect(item.alertas).toEqual(['DIVERGENCIA_TOTAL_MOVIMENTO']);
+});
+it('compara o produto arredondado a centavos mesmo sem boletim', () => {
+  const item = auditarFatura(
+    {
+      ...fatura('1', '2.005'),
+      vl_total_movimento: decimal('2.01'),
+      id_boletim_ref: null,
+    },
+    undefined,
+    null,
+  );
+  expect(item.alertas).toEqual(['FATURA_SEM_BOLETIM_CAMPO']);
 });

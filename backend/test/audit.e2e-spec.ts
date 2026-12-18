@@ -45,7 +45,7 @@ it('reproduz os saldos e a competência dos dados de demonstração no PostgreSQ
         total_liquido_sap: liquido.toFixed(2),
         saldo_real: saldo.toFixed(2),
       };
-      expect(lista.body).toMatchObject([resumo]);
+      expect(lista.body).toContainEqual(expect.objectContaining(resumo));
       const { body: audit } = await api
         .get('/contracts/' + id + '/audit')
         .set('Authorization', auth)
@@ -74,6 +74,7 @@ it('reproduz os saldos e a competência dos dados de demonstração no PostgreSQ
             total_calculado: '1200.00',
             qtd_coberta: '10',
             sla: '96.5',
+            meta_sla: '98',
             qtd_acumulada: '10',
             qtd_excedente: '0',
             valor_excedente: '0.00',

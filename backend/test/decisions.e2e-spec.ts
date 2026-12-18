@@ -82,7 +82,9 @@ it('persiste decisões independentes por alerta e movimento após reiniciar o Ne
       decidir('SLA_ABAIXO_META', 'APROVAR'),
       decidir('SLA_ABAIXO_META', 'APROVAR'),
     ]);
-    expect(respostas.map((r) => r.status).sort()).toEqual([201, 409]);
+    expect(respostas.map((r) => r.status).sort((a, b) => a - b)).toEqual([
+      201, 409,
+    ]);
     await decidir(
       'LPU_NAO_ENCONTRADA',
       'REJEITAR',

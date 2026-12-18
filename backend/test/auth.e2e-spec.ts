@@ -40,9 +40,11 @@ it('autentica no banco e ignora a regional declarada pelo cliente', async () => 
         .set('Authorization', auth)
         .set('x-regional', 'ADMIN')
         .expect(200);
-      expect(
-        result.body.map((c: { cd_regional: string }) => c.cd_regional),
-      ).toEqual([regional]);
+      expect([
+        ...new Set(
+          result.body.map((c: { cd_regional: string }) => c.cd_regional),
+        ),
+      ]).toEqual([regional]);
       await api
         .get('/contracts/' + result.body[0].cd_contrato + '/audit')
         .set('Authorization', auth)
@@ -85,9 +87,9 @@ it('permite consulta ao leitor e reserva decisões ao auditor da regional', asyn
       .get('/contracts')
       .set('Authorization', auth)
       .expect(200);
-    expect(
-      list.body.map((c: { cd_regional: string }) => c.cd_regional),
-    ).toEqual(['CENTRO-OESTE']);
+    expect([
+      ...new Set(list.body.map((c: { cd_regional: string }) => c.cd_regional)),
+    ]).toEqual(['CENTRO-OESTE']);
     await api
       .get(base + '/audit')
       .set('Authorization', auth)

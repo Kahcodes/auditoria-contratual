@@ -1,8 +1,12 @@
+import { Logger } from '@nestjs/common';
 import { lastValueFrom, toArray } from 'rxjs';
 import { AssistantService, contexto, demonstrar } from './assistant.service.js';
 const dados = {
   contrato: {
     cd_contrato: 'CT-1',
+    dt_inicio_orig: '01/02/2026',
+    dt_fim_orig: '31/08/2026',
+    dt_prorrogacao_fim: '30/11/2026',
     saldo_real: '59000.00',
     teto_atualizado: '60000.00',
     total_liquido_sap: '1000.00',
@@ -16,6 +20,7 @@ const dados = {
       nr_doc_miro: 'MIRO-1',
       dt_emissao_nf: '01/02/2026',
       sla: '96.5',
+      meta_sla: '98',
       alertas: ['SLA_ABAIXO_META'],
       excecoes: [{ codigo: 'SLA_ABAIXO_META', decisao: { autor: 'privado' } }],
     },
@@ -35,6 +40,12 @@ it('responde localmente conforme a pergunta e valida o contexto', () => {
   expect(() => contexto(dados, 'outro')).toThrow();
   expect(() => contexto(dados, 'm1', 'outro')).toThrow();
   expect(() => ai.responder(dados, 'a'.repeat(601))).toThrow();
+});
+it('distingue vigência original e prorrogação na pergunta sobre a data do contrato', () => {
+  const resposta = demonstrar(contexto(dados), 'qual a data do contrato?');
+  expect(resposta).toContain('Início da vigência: 01/02/2026');
+  expect(resposta).toContain('Fim original: 31/08/2026');
+  expect(resposta).toContain('Prorrogação até 30/11/2026');
 });
 function real() {
   vi.stubEnv('AI_MODE', 'gemini');
@@ -162,4 +173,31 @@ it('interrompe a chamada ao Gemini quando o assinante desconecta', () => {
   chamada.unsubscribe();
   expect(signal?.aborted).toBe(true);
   expect(receber).not.toHaveBeenCalled();
+});
+
+it('registra metadados do cancelamento sem incluir pergunta ou texto do GED', () => {
+  const log = vi.spyOn(Logger, 'log').mockImplementation(() => {});
+  try {
+    vi.stubEnv('AI_MODE', 'mock');
+    const s = ai
+      .responder(dados, 'Pergunta privada', 'm1', undefined, 'u1')
+      .subscribe();
+    s.unsubscribe();
+    expect(log).toHaveBeenCalledWith(
+      expect.objectContaining({
+        usuario: 'u1',
+        contrato: 'CT-1',
+        movimento: 'm1',
+        documentos: ['GED-1'],
+        resultado: 'cancelado',
+        operacao: 'pergunta',
+      }),
+      'AuditoriaIA',
+    );
+    expect(JSON.stringify(log.mock.calls)).not.toMatch(
+      /Pergunta privada|Preço em fevereiro/,
+    );
+  } finally {
+    log.mockRestore();
+  }
 });

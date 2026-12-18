@@ -1,3 +1,4 @@
+import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import { AssistantService } from '../ai/assistant.service.js';
 import {
   Body,
@@ -15,7 +16,14 @@ import {
 import { Papeis, RegionalRbacGuard } from '../guards/regional-rbac.guard.js';
 import { ContractsService, type Escolha } from './contracts.service.js';
 
-type RegionalRequest = { userRegional: string };
+type RegionalRequest = { userRegional: string; userId: string };
+const limiteIA = {
+  default: {
+    limit: 10,
+    ttl: 60_000,
+    getTracker: (req: Record<string, unknown>) => String(req.userId),
+  },
+};
 
 @Controller('contracts')
 @UseGuards(RegionalRbacGuard)
@@ -48,13 +56,15 @@ export class ContractsController {
   @Post(':id/decisions')
   @Papeis(['AUDITOR'])
   registrarDecisao(
-    @Req() req: RegionalRequest & { userId: string },
+    @Req() req: RegionalRequest,
     @Param('id') id: string,
     @Body() body: Escolha,
   ) {
     return this.contracts.decidir(id, req.userRegional, req.userId, body);
   }
 
+  @UseGuards(ThrottlerGuard)
+  @Throttle(limiteIA)
   @Sse(':id/draft')
   @Papeis(['AUDITOR'])
   async minuta(
@@ -64,9 +74,11 @@ export class ContractsController {
     @Query('alerta') codigo: string,
   ) {
     const audit = await this.contracts.auditar(id, req.userRegional);
-    return this.assistant.minuta(audit, movimento, codigo);
+    return this.assistant.minuta(audit, movimento, codigo, req.userId);
   }
 
+  @UseGuards(ThrottlerGuard)
+  @Throttle(limiteIA)
   @Sse(':id/ask')
   @Papeis(['LEITOR', 'AUDITOR'])
   async perguntarIa(
@@ -77,6 +89,12 @@ export class ContractsController {
     @Query('alerta') alerta?: string,
   ) {
     const audit = await this.contracts.auditar(id, req.userRegional);
-    return this.assistant.responder(audit, pergunta, movimento, alerta);
+    return this.assistant.responder(
+      audit,
+      pergunta,
+      movimento,
+      alerta,
+      req.userId,
+    );
   }
 }

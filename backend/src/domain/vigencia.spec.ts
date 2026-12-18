@@ -39,3 +39,15 @@ it('trata suspensão aberta e evento incompleto', () => {
   expect(avaliar(dia(10))(dia(18), dia(19))).toBe('SUSPENSO');
   expect(avaliar(null)(dia(18), dia(19))).toBe('VIGENCIA_INDETERMINADA');
 });
+
+it.each(['Suspensão em janeiro', 'Termo de encerramento'])(
+  'pede revisão sem deduzir o corte de %s',
+  (observacao) => {
+    const verificarTexto = resolverVigencia({
+      ...base,
+      eventos: [],
+      observacao,
+    });
+    expect(verificarTexto(dia(10), dia(11))).toBe('VIGENCIA_INDETERMINADA');
+  },
+);

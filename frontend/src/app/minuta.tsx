@@ -1,3 +1,4 @@
+import { FilePenLine } from 'lucide-react';
 import { useStreaming } from './use-streaming';
 import type { Consulta } from './tipos';
 
@@ -48,6 +49,7 @@ export function Minuta({
   return (
     <section className="painel space-y-3">
       <h2>
+        <FilePenLine />
         Minuta de notificação{' '}
         <span className="selo">{modo === 'mock' ? 'Simulação' : 'Gemini'}</span>
       </h2>

@@ -6,13 +6,32 @@ import { Evidencia } from './evidencia';
 import { Minuta, type Rascunho } from './minuta';
 import { Assistente } from './assistente';
 import type { Auditoria, Contrato, Consulta, Pendencia } from './tipos';
-import { moeda } from './moeda';
+import {
+  ArrowRight,
+  Eye,
+  EyeOff,
+  LayoutGrid,
+  History,
+  Files,
+  LogOut,
+  Search,
+  Inbox,
+  MapPin,
+  ChevronDown,
+  SlidersHorizontal,
+  X,
+  FileCheck2,
+  LockKeyhole,
+} from 'lucide-react';
+import { Marca, Tema, Curvas } from './identidade';
+import { Resumo } from './resumo';
 import { Alerta } from './alerta';
 import { useEffect, useState, useCallback } from 'react';
 
 const API_URL = '/api';
 
 const mensagens: Record<string, string> = {
+  DIVERGENCIA_TOTAL_MOVIMENTO: 'Total SAP divergente',
   DIVERGENCIA_PRECO_LPU: 'Preço acima da LPU',
   SLA_ABAIXO_META: 'SLA abaixo da meta',
   ANTES_DO_INICIO: 'Serviço executado antes do início do contrato',
@@ -34,81 +53,135 @@ type Session = {
 };
 
 export default function Home() {
+  const [claro, tema] = useState(false);
+  return (
+    <div className="produto" data-tema={claro ? 'claro' : 'escuro'}>
+      <Acesso
+        alternarTema={<Tema claro={claro} mudar={() => tema(!claro)} />}
+      />
+    </div>
+  );
+}
+function Acesso({ alternarTema }: { alternarTema: React.ReactNode }) {
+  const [visivel, exibir] = useState(false);
   const [session, setSession] = useState<Session | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const logout = useCallback(() => setSession(null), []);
-  if (session) return <CockpitAuditoria session={session} logout={logout} />;
+  if (session)
+    return (
+      <CockpitAuditoria
+        session={session}
+        logout={logout}
+        alternarTema={alternarTema}
+      />
+    );
 
   return (
-    <main className="login-shell">
-      <form
-        className="login-card"
-        onSubmit={async (event) => {
-          event.preventDefault();
-          const data = new FormData(event.currentTarget);
-          setBusy(true);
-          setError('');
-          try {
-            const response = await fetch('/api/auth/login', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(Object.fromEntries(data)),
-            });
-            if (response.status === 401)
-              return setError('Usuário ou senha inválidos.');
-            if (!response.ok) throw new Error();
-            setSession(await response.json());
-          } catch {
-            setError('Não foi possível conectar ao servidor.');
-          } finally {
-            setBusy(false);
-          }
-        }}
-      >
-        <h1 className="text-xl font-bold">Auditoria Contratual</h1>
-        <label className="block">
-          Usuário
-          <input
-            name="login"
-            autoComplete="username"
-            required
-            className="mt-2 block w-full rounded bg-slate-950 p-3"
-          />
-        </label>
-        <label className="block">
-          Senha
-          <input
-            name="password"
-            type="password"
-            autoComplete="current-password"
-            required
-            className="mt-2 block w-full rounded bg-slate-950 p-3"
-          />
-        </label>
-        {error && (
-          <p role="alert" className="text-rose-300">
-            {error}
-          </p>
-        )}
-        <button
-          disabled={busy}
-          className="w-full rounded bg-emerald-400 p-3 font-bold text-slate-950"
+    <main className="acesso">
+      <div className="capa">
+        <Marca />
+        <Curvas />
+        <div className="frase">
+          <p>Auditoria contratual</p>
+          <strong>
+            Do contrato
+            <br />à conferência.
+          </strong>
+        </div>
+      </div>
+      <div className="entrada">
+        <div className="barra-login">
+          <Marca />
+          {alternarTema}
+        </div>
+        <form
+          method="post"
+          className="login-card"
+          onSubmit={async (event) => {
+            event.preventDefault();
+            const data = new FormData(event.currentTarget);
+            setBusy(true);
+            setError('');
+            try {
+              const response = await fetch('/api/auth/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(Object.fromEntries(data)),
+              });
+              if (response.status === 429)
+                return setError(
+                  'Muitas tentativas. Aguarde um minuto e tente novamente.',
+                );
+              if (response.status === 401)
+                return setError('Usuário ou senha inválidos.');
+              if (!response.ok) throw new Error();
+              setSession(await response.json());
+            } catch {
+              setError('Não foi possível conectar ao servidor.');
+            } finally {
+              setBusy(false);
+            }
+          }}
         >
-          {busy ? 'Entrando…' : 'Entrar'}
-        </button>
-      </form>
+          <h1>Acesse sua conta</h1>
+          <p>Entre para analisar os contratos da sua regional.</p>
+          <label className="block">
+            Usuário
+            <input
+              name="login"
+              autoComplete="username"
+              required
+              className="campo"
+            />
+          </label>
+          <label className="block">
+            Senha
+            <input
+              name="password"
+              type={visivel ? 'text' : 'password'}
+              autoComplete="current-password"
+              required
+              className="campo"
+            />
+          </label>
+          <button
+            type="button"
+            className="olho"
+            aria-label={visivel ? 'Ocultar senha' : 'Mostrar senha'}
+            onClick={() => exibir(!visivel)}
+          >
+            {visivel ? <EyeOff /> : <Eye />}
+          </button>
+          {error && (
+            <p role="alert" className="text-rose-300">
+              {error}
+            </p>
+          )}
+          <button disabled={busy} className="primario entrar">
+            {busy ? 'Entrando…' : 'Entrar'}
+            <ArrowRight />
+          </button>
+        </form>
+        <p className="restrito">
+          <LockKeyhole />
+          Acesso restrito à equipe de auditoria
+        </p>
+      </div>
     </main>
   );
 }
 
 function CockpitAuditoria({
+  alternarTema,
   session,
   logout,
 }: {
+  alternarTema: React.ReactNode;
   session: Session;
   logout: () => void;
 }) {
+  const [filaAberta, abrirFila] = useState(false);
   const request = useCallback(
     async (url: string, init?: RequestInit) => {
       const headers = new Headers(init?.headers);
@@ -187,61 +260,116 @@ function CockpitAuditoria({
   );
   return (
     <>
-      <header className="topo">
-        <div className="limite flex flex-wrap items-center justify-between gap-3">
-          <div className="marca">
-            <span className="marca-simbolo" aria-hidden>
-              <svg width="17" height="17" viewBox="0 0 32 34">
-                <path d="M3 3H21L29 11V31H3Z" fill="none" stroke="currentColor" strokeWidth="2.4" />
-                <path d="M20 3V12H29M9 20l5 5 9-10" fill="none" stroke="currentColor" strokeWidth="2.4" />
-              </svg>
-            </span>
-            <span>Auditoria<span className="marca-suave">Contratual</span></span>
-          </div>
-          <nav className="nav-principal" aria-label="Navegação principal">
-            <button className="nav-item ativo" type="button">Visão geral</button>
-            <button className="nav-item" type="button">Alertas</button>
-            <button className="nav-item" type="button">Contratos</button>
+      <header className="topo" id="inicio">
+        <div className="limite cabecalho">
+          <Marca />
+          <nav aria-label="Navegação da auditoria">
+            <a href="#inicio">
+              <LayoutGrid />
+              Visão geral
+            </a>
+            <a href="#historico">
+              <History />
+              Vigência
+            </a>
+            {f && (
+              <a href="#analise">
+                <Files />
+                Análise
+              </a>
+            )}
           </nav>
-          <div className="flex flex-wrap items-center gap-3 text-sm">
-            <span className="selo">{session.regional}</span>
-            <span className="usuario">{session.login}<small>{session.papel}</small></span>
-            <button className="botao-sair" onClick={logout} aria-label="Sair">
-              Sair
+          <div className="perfil">
+            {alternarTema}
+            <span className="avatar">
+              {session.login.slice(0, 2).toUpperCase()}
+            </span>
+            <div>
+              <strong>{session.login}</strong>
+              <small>{session.papel.toLowerCase()}</small>
+            </div>
+            <button
+              className="icone"
+              aria-label="Sair"
+              title="Sair"
+              onClick={logout}
+            >
+              <LogOut />
+              <span className="sr-only">Sair</span>
             </button>
           </div>
         </div>
       </header>
       <main className="limite grade">
-        <aside className="min-w-0 space-y-5">
-          <section className="painel painel-lateral">
-          <label className="block">
-            <span className="rotulo">Contrato</span>
-            <select
-              className="campo mt-2 w-full"
-              value={id ?? ''}
-              onChange={(e) => escolher({ contrato: e.target.value })}
+        <div className="titulo">
+          <div>
+            <p>
+              <MapPin />
+              {session.regional.toLowerCase()} <span>/</span> Auditoria
+              contratual
+            </p>
+            <h1>
+              {c?.cd_contrato ?? 'Contratos'}{' '}
+              {c && (
+                <small>
+                  {c.cd_categoria.toLowerCase().replaceAll('_', ' ')}
+                </small>
+              )}
+            </h1>
+          </div>
+          <div className="acoes">
+            <button
+              className="campo abre-fila"
+              aria-expanded={filaAberta}
+              onClick={() => abrirFila(!filaAberta)}
             >
-              {contratos.dados?.map((x) => (
-                <option key={x.cd_contrato}>{x.cd_contrato}</option>
-              ))}
-            </select>
-          </label>
-          <div className="mt-5">
+              <Inbox />
+              Fila ({fila.dados?.filter((a) => !a.decisao).length ?? 0})
+            </button>
+            <label className="seletor">
+              <SlidersHorizontal />
+              <span>Contrato</span>
+              <select
+                className="campo mt-2 w-full"
+                value={id ?? ''}
+                onChange={(e) => escolher({ contrato: e.target.value })}
+              >
+                {contratos.dados?.map((x) => (
+                  <option key={x.cd_contrato}>{x.cd_contrato}</option>
+                ))}
+              </select>
+              <ChevronDown />
+            </label>
+          </div>
+        </div>
+        {c && <Resumo contrato={c} fatura={f} />}
+        <aside className={'fila painel ' + (filaAberta ? 'aberta' : '')}>
+          <div>
             <h2>
+              <Inbox />
               Fila regional{' '}
               <span className="selo">
                 {fila.dados?.filter((a) => !a.decisao).length ?? '…'} pendentes
               </span>
+              <button
+                aria-label="Fechar fila"
+                className="icone abre-fila"
+                onClick={() => abrirFila(false)}
+              >
+                <X />
+              </button>
             </h2>
-            <input
-              type="search"
-              aria-label="Filtrar alertas"
-              placeholder="Contrato, MIRO ou alerta"
-              className="campo mt-3 w-full"
-              value={filtro}
-              onChange={(e) => filtrar(e.target.value)}
-            />
+            <div className="busca">
+              <Search />
+              <input
+                type="search"
+                aria-label="Filtrar alertas"
+                placeholder="Contrato, MIRO ou alerta"
+                className="campo w-full"
+                value={filtro}
+                onChange={(e) => filtrar(e.target.value)}
+              />
+            </div>
             <label className="my-3 flex items-center gap-2 text-xs text-slate-300">
               <input
                 type="checkbox"
@@ -266,13 +394,14 @@ function CockpitAuditoria({
                       a.movimento_id === f?.movimento_id &&
                       a.codigo === alerta?.codigo
                     }
-                    onClick={() =>
+                    onClick={() => {
+                      abrirFila(false);
                       escolher({
                         contrato: a.cd_contrato,
                         movimento: a.movimento_id,
                         codigo: a.codigo,
-                      })
-                    }
+                      });
+                    }}
                   >
                     <span className="text-xs text-slate-400">
                       {a.cd_contrato} · {a.nr_doc_miro}
@@ -294,9 +423,8 @@ function CockpitAuditoria({
               )}
             </div>
           </div>
-          </section>
         </aside>
-        <div className="min-w-0 space-y-5">
+        <div className="centro">
           {contratos.erro || consulta.erro ? (
             erro
           ) : !contratos.dados?.length && contratos.dados ? (
@@ -305,29 +433,6 @@ function CockpitAuditoria({
             <p role="status">Carregando auditoria…</p>
           ) : (
             <>
-              <section className="cabecalho-cockpit">
-                <div>
-                  <span className="rotulo">Visão geral</span>
-                  <h1>Bom dia, <strong>{session.login}</strong></h1>
-                  <p>Auditoria contratual em um único lugar.</p>
-                </div>
-                <div className="cabecalho-contrato">
-                  <span>{c.cd_categoria.replaceAll('_', ' ')}</span>
-                  <strong>{c.cd_contrato}</strong>
-                </div>
-              </section>
-              <dl className="indicadores">
-                {[
-                  ['Teto atualizado', c.teto_atualizado],
-                  ['Líquido SAP', c.total_liquido_sap],
-                  ['Saldo disponível', c.saldo_real],
-                ].map(([nome, valor]) => (
-                  <div key={nome}>
-                    <dt>{nome}</dt>
-                    <dd>R$ {moeda(valor)}</dd>
-                  </div>
-                ))}
-              </dl>
               <LinhaDoTempo
                 eventos={audit.timeline_juridica}
                 movimentos={movimentos}
@@ -336,9 +441,15 @@ function CockpitAuditoria({
                   escolher({ contrato: c.cd_contrato, movimento })
                 }
               />
+              {f?.vigencia === 'VIGENCIA_INDETERMINADA' && (
+                <p className="painel">
+                  Confira as datas dos eventos jurídicos. Observação de origem:{' '}
+                  {audit.contrato.ds_obs_juridica || 'Não informada'}
+                </p>
+              )}
               {f && (
                 <>
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div id="analise" className="abas">
                     <h2>{f.nr_doc_miro}</h2>
                     {f.excecoes.map((a) => (
                       <button
@@ -360,12 +471,15 @@ function CockpitAuditoria({
                       <span className="sub">Sem alertas neste movimento</span>
                     )}
                   </div>
-                  <div className="grid items-start gap-4 xl:grid-cols-2">
+                  <div className="trabalho">
                     <div className="min-w-0 space-y-4">
                       <Memoria f={f} />
                       {alerta && (
                         <section className="painel">
-                          <h2 className="mb-3">Decisão do auditor</h2>
+                          <h2 className="mb-3">
+                            <FileCheck2 />
+                            Decisão do auditor
+                          </h2>
                           <Alerta
                             key={f.movimento_id + alerta.codigo}
                             alerta={alerta}

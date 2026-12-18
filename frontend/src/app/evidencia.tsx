@@ -1,3 +1,4 @@
+import { ScrollText } from 'lucide-react';
 import type { Documento, Fatura } from './tipos';
 
 function Literal({ doc }: { doc: Documento }) {
@@ -28,6 +29,7 @@ export function Evidencia({
   return (
     <section className="painel">
       <h2>
+        <ScrollText />
         Cláusula literal <span className="selo">GED</span>
       </h2>
       <p className="sub">

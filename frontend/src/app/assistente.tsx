@@ -1,3 +1,4 @@
+import { MessagesSquare } from 'lucide-react';
 import { useStreaming } from './use-streaming';
 import type { Consulta } from './tipos';
 
@@ -25,6 +26,7 @@ export function Assistente({
   return (
     <section className="painel">
       <h2>
+        <MessagesSquare />
         Assistente do contrato{' '}
         <span className="selo">
           {modo === 'gemini' ? 'Gemini' : 'Simulação'}

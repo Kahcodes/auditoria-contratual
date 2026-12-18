@@ -32,6 +32,13 @@ export function useStreaming(request: Consulta) {
         signal: controle.signal,
         cache: 'no-store',
       });
+      if (res.status === 429 && atual.current === controle) {
+        definir({
+          ...inicial,
+          erro: 'Limite de consultas atingido. Tente novamente em um minuto.',
+        });
+        return;
+      }
       const texto = await lerResposta(res, (texto) => {
         if (atual.current === controle && !controle.signal.aborted)
           definir({ texto, ocupado: true, erro: '' });

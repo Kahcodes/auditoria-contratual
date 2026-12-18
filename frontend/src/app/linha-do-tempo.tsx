@@ -1,3 +1,4 @@
+import { History } from 'lucide-react';
 import { moeda } from './moeda';
 
 export type Movimento = {
@@ -72,16 +73,20 @@ export function LinhaDoTempo({
   return (
     <section
       aria-label="Linha do tempo jurídica"
-      className="rounded-xl border border-slate-800 bg-slate-900 p-5"
+      id="historico"
+      className="painel tempo"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-semibold">Linha do tempo jurídica</h2>
+        <h2 className="font-semibold">
+          <History />
+          Linha do tempo jurídica
+        </h2>
         {m && (
           <select
             aria-label="Movimento para análise"
             value={m.movimento_id}
             onChange={(e) => selecionar(e.target.value)}
-            className="max-w-full rounded-lg border border-slate-700 bg-slate-950 p-2 text-xs"
+            className="campo"
           >
             {movimentos.map((f, i) => (
               <option key={f.movimento_id} value={f.movimento_id}>
@@ -94,7 +99,7 @@ export function LinhaDoTempo({
           </select>
         )}
       </div>
-      <div aria-live="polite" className="my-4 text-sm text-slate-300">
+      <div aria-live="polite" className="competencia">
         {execucao && m ? (
           <>
             <p>
@@ -118,7 +123,7 @@ export function LinhaDoTempo({
           'Sem boletim de campo. A competência ainda não foi identificada.'
         )}
       </div>
-      <ol className="ml-1 border-l border-slate-700 pl-5">
+      <ol className="eixo">
         {visiveis.map((e) => {
           const ativo = Boolean(
             execucao && e.tipo === 'LPU' && e.preco_id === m?.preco_vigente_id,
@@ -131,26 +136,24 @@ export function LinhaDoTempo({
             <li
               key={e.id}
               aria-current={ativo ? 'step' : undefined}
-              className={`relative my-2 grid gap-1 rounded-lg border p-3 text-xs sm:grid-cols-[9rem_1fr_auto] ${ativo ? 'border-emerald-500/60 bg-emerald-500/10' : 'border-slate-800 bg-slate-950/50'}`}
+              className={posterior ? 'posterior' : ''}
             >
-              <span
-                aria-hidden
-                className={`absolute -left-[26px] top-4 h-2.5 w-2.5 rounded-full ${ativo ? 'bg-emerald-400' : 'bg-slate-500'}`}
-              />
               <span className="text-slate-300">
                 {e.inicio ? data(e.inicio) : 'Início não informado'}
               </span>
               <div>
                 <strong>
                   {e.tipo === 'LPU'
-                    ? e.origem?.replaceAll('_', ' ') + ' · ' + e.item
+                    ? e.origem?.toLowerCase().replaceAll('_', ' ') +
+                      ' · ' +
+                      e.item
                     : tipos[e.tipo]}
                 </strong>
                 <p className="text-slate-400">{descricao(e)}</p>
                 {ativo ? (
                   <p className="font-semibold text-emerald-300">
                     {regular
-                      ? 'Preço vigente na competência'
+                      ? 'Vigente na competência'
                       : 'Referência de preço · conferir vigência jurídica'}
                   </p>
                 ) : posterior ? (

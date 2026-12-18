@@ -3,6 +3,7 @@ import type { Evento, Movimento } from './linha-do-tempo';
 
 export type Contrato = {
   cd_contrato: string;
+  ds_obs_juridica: string;
   cd_categoria: string;
   saldo_real: string;
   teto_atualizado: string;
@@ -16,11 +17,13 @@ export type Fatura = Movimento & {
   qtd_coberta: string | null;
   qtd_excedente: string | null;
   valor_excedente: string;
+  meta_sla: string;
   sla: string | null;
   vl_unitario_cobrado: string;
   vl_unitario_vigente: string | null;
   total_esperado: string | null;
   total_calculado: string | null;
+  diferenca_sap: string | null;
   diferenca_total: string | null;
   valor_liquido_sap: string;
   excecoes: (Excecao & { documentos: string[] })[];

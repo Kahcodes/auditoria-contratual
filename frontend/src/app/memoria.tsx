@@ -1,3 +1,4 @@
+import { Calculator } from 'lucide-react';
 import type { Fatura } from './tipos';
 import { moeda } from './moeda';
 
@@ -7,7 +8,10 @@ const reais = (n: string | null) => (n === null ? '—' : 'R$ ' + moeda(n));
 export function Memoria({ f }: { f: Fatura }) {
   return (
     <section className="painel">
-      <h2>Memória de cálculo</h2>
+      <h2>
+        <Calculator />
+        Memória de cálculo
+      </h2>
       <p className="sub">
         {f.nr_doc_miro} · {f.id_boletim_ref ?? 'Sem boletim'} ·{' '}
         {f.cd_item_servico ?? f.tp_movimento}
@@ -25,7 +29,11 @@ export function Memoria({ f }: { f: Fatura }) {
             </div>
             <div>
               <dt>SLA atingido / meta</dt>
-              <dd>{f.sla === null ? '—' : qtd(f.sla) + '% / 98%'}</dd>
+              <dd>
+                {f.sla === null
+                  ? '—'
+                  : qtd(f.sla) + '% / ' + qtd(f.meta_sla) + '%'}
+              </dd>
             </div>
             <div>
               <dt>Acumulado / medido</dt>
@@ -59,8 +67,17 @@ export function Memoria({ f }: { f: Fatura }) {
                 <dd>{reais(f.valor_excedente)}</dd>
               </div>
             )}
+            {f.diferenca_sap && f.diferenca_sap !== '0.00' && (
+              <div className="resultado">
+                <dt>
+                  Diferença SAP{' '}
+                  <small>Movimento menos quantidade × preço cobrado</small>
+                </dt>
+                <dd>{reais(f.diferenca_sap)}</dd>
+              </div>
+            )}
             <div className="resultado">
-              <dt>Diferença líquida</dt>
+              <dt>Faturado menos previsto</dt>
               <dd>
                 {f.diferenca_total === null
                   ? 'Pendente'

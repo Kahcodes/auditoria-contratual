@@ -1,0 +1,16 @@
+# Dependências e artefatos gerados
+node_modules/
+dist/
+.next/
+coverage/
+*.tsbuildinfo
+
+# Configuração local e chaves privadas
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Logs locais
+*.log

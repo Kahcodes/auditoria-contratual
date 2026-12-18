@@ -1,0 +1,155 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Regional {
+  usuarios  Usuario[]
+  codigo    String     @id
+  contratos Contrato[]
+}
+
+model Contrato {
+  cd_contrato  String      @id
+  cd_categoria String
+  cd_regional  String
+  regional     Regional    @relation(fields: [cd_regional], references: [codigo])
+  inicio       DateTime    @db.Date
+  fim_original DateTime    @db.Date
+  teto_inicial Decimal     @db.Decimal(18, 2)
+  observacao   String
+  eventos      Evento[]
+  precos       Preco[]
+  medicoes     Medicao[]
+  movimentos   Movimento[]
+  documentos   Documento[]
+
+  @@index([cd_regional])
+}
+
+enum TipoEvento {
+  ADITIVO_FINANCEIRO
+  PRORROGACAO
+  SUSPENSAO
+  ENCERRAMENTO
+}
+
+model Evento {
+  id          String     @id @default(uuid())
+  cd_contrato String
+  contrato    Contrato   @relation(fields: [cd_contrato], references: [cd_contrato])
+  tipo        TipoEvento
+  inicio      DateTime?  @db.Date
+  fim         DateTime?  @db.Date
+  valor       Decimal?   @db.Decimal(18, 2)
+
+  @@index([cd_contrato])
+}
+
+model Preco {
+  id_seq             Int       @id
+  cd_contrato        String
+  contrato           Contrato  @relation(fields: [cd_contrato], references: [cd_contrato])
+  cd_item_servico    String
+  vl_unitario        Decimal   @db.Decimal(18, 6)
+  dt_inicio_vigencia DateTime  @db.Date
+  dt_fim_vigencia    DateTime? @db.Date
+  nr_aditivo_origem  String
+
+  @@index([cd_contrato, cd_item_servico, dt_inicio_vigencia])
+}
+
+model Medicao {
+  cd_contrato         String
+  contrato            Contrato    @relation(fields: [cd_contrato], references: [cd_contrato])
+  id_boletim          String
+  cd_item_servico     String
+  dt_execucao_servico DateTime    @db.Date
+  dt_aprovacao_campo  DateTime    @db.Date
+  qtd_medida          Decimal     @db.Decimal(18, 6)
+  pct_sla_atingido    Decimal     @db.Decimal(6, 3)
+  movimentos          Movimento[]
+
+  @@id([cd_contrato, id_boletim])
+}
+
+enum TipoMovimento {
+  FATURA
+  ESTORNO
+}
+
+model Movimento {
+  id                  String        @id @default(uuid())
+  cd_contrato         String
+  contrato            Contrato      @relation(fields: [cd_contrato], references: [cd_contrato])
+  nr_doc_miro         String
+  id_boletim_ref      String?
+  medicao             Medicao?      @relation(fields: [cd_contrato, id_boletim_ref], references: [cd_contrato, id_boletim], onDelete: Restrict, onUpdate: NoAction)
+  tp_movimento        TipoMovimento
+  dt_emissao_nf       DateTime      @db.Date
+  qtd_faturada        Decimal       @db.Decimal(18, 6)
+  vl_unitario_cobrado Decimal       @db.Decimal(18, 6)
+  vl_total_movimento  Decimal       @db.Decimal(18, 2)
+  alertas             Alerta[]
+
+  @@index([cd_contrato, nr_doc_miro])
+}
+
+model Documento {
+  id_anexo              String   @id
+  cd_contrato           String
+  contrato              Contrato @relation(fields: [cd_contrato], references: [cd_contrato])
+  tp_documento          String
+  nm_arquivo            String
+  dt_upload             DateTime @db.Date
+  conteudo_extraido_txt String
+
+  @@index([cd_contrato])
+}
+
+model Alerta {
+  id          String    @id @default(uuid())
+  movimentoId String
+  movimento   Movimento @relation(fields: [movimentoId], references: [id])
+  codigo      String
+  decisoes    Decisao[]
+
+  @@unique([movimentoId, codigo])
+}
+
+enum Acao {
+  APROVAR
+  REJEITAR
+}
+
+model Decisao {
+  id           String   @id @default(uuid())
+  alertaId     String
+  alerta       Alerta   @relation(fields: [alertaId], references: [id])
+  autorId      String
+  autor        Usuario  @relation(fields: [autorId], references: [id])
+  acao         Acao
+  motivo       String?
+  registradoEm DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([alertaId, registradoEm])
+}
+
+model Usuario {
+  papel       Papel     @default(LEITOR)
+  id          String    @id @default(uuid())
+  login       String    @unique
+  senhaHash   String
+  cd_regional String
+  regional    Regional  @relation(fields: [cd_regional], references: [codigo])
+  decisoes    Decisao[]
+}
+
+enum Papel {
+  LEITOR
+  AUDITOR
+}
